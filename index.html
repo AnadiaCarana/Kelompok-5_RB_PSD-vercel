@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sumatera Poverty Analytics Dashboard</title>
+  <meta name="description" content="Dashboard analisis kemiskinan 154 kabupaten/kota di Pulau Sumatera tahun 2025: clustering AHC Ward dan regresi logistik Firth.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/vendor/plotly.min.js" defer></script>
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">SP</div>
+      <div><div class="brand-name">Sumatera Poverty</div><div class="brand-sub">Analytics · Kelompok 5 RB</div></div>
+    </div>
+    <nav id="nav">
+      <a href="#overview" data-page="overview"><span class="ico">◧</span>Overview</a>
+      <a href="#eksplorasi" data-page="eksplorasi"><span class="ico">▤</span>Eksplorasi Data</a>
+      <a href="#clustering" data-page="clustering"><span class="ico">⁘</span>Hasil Clustering</a>
+      <a href="#prediksi" data-page="prediksi"><span class="ico">◎</span>Prediksi Model</a>
+      <a href="#evaluasi" data-page="evaluasi"><span class="ico">✓</span>Evaluasi Model</a>
+    </nav>
+    <div class="sidebar-foot">Data: BPS 2025 · Dataset_Sumatera_V5<br>Model: AHC Ward + Logit Firth (LOOCV)</div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Buka navigasi">☰</button>
+      <div>
+        <h1>Sumatera Poverty Analytics Dashboard</h1>
+        <p id="page-sub">Overview</p>
+      </div>
+      <div class="chips"><span class="chip">Periode data 2025</span><span class="chip">154 kab/kota · 10 provinsi Pulau Sumatera</span></div>
+    </header>
+
+    <section class="filterbar" id="filterbar" aria-label="Filter global">
+      <div class="f-item" id="f-prov"></div>
+      <div class="f-item" id="f-status"></div>
+      <div class="f-item" id="f-kel"></div>
+      <div class="f-item f-search"><label for="f-cari">Cari kabupaten/kota</label><input id="f-cari" type="search" placeholder="mis. Nias"></div>
+      <div class="f-item f-actions"><button class="btn-ghost" id="f-reset">Reset</button><span id="f-count" class="muted"></span></div>
+    </section>
+
+    <div id="page" class="page"><div class="loading">Memuat data…</div></div>
+    <footer class="foot">Sumber: Dataset_Sumatera_V5.xlsx, hasil pipeline Kel_5_RB_Projek_PSD.ipynb (dijalankan ulang, angka identik).</footer>
+  </main>
+</body>
+</html>
