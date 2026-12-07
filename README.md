@@ -1,4 +1,4 @@
-# Dasbor Kemiskinan Sumatera 2025 
+# Dashboard Kemiskinan Sumatera 2025 
 
 Situs statis HTML + JavaScript, tanpa server Python dan tanpa langkah build.
 Lima halaman: Overview, Eksplorasi Data, Hasil Clustering, Prediksi Model, Evaluasi Model.
