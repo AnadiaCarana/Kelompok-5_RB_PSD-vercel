@@ -27,6 +27,8 @@ export function render(host, rows) {
       ${kpi("Silhouette K = 2", fmt(cl.silhouette[0].silhouette, 4), "tertinggi untuk K = 2 sampai 7")}
       ${kpi("Jarak Ward 2→1", fmt(cl.jarak_merge_terakhir[0]), `vs ${fmt(cl.jarak_merge_terakhir[1])} pada 3→2`, "teal")}
     </div>
+    <div class="card" style="margin-bottom:14px"><div id="c-dendro" class="chart"></div>
+      <p class="note">Makin tinggi garis penghubung, makin berbeda dua kelompok yang digabung. Penggabungan terakhir (2→1) terjadi pada jarak Ward <b>${fmt(cl.jarak_merge_terakhir[0])}</b>, hampir dua kali jarak 3→2 (${fmt(cl.jarak_merge_terakhir[1])}); garis putus-putus memotong di antara keduanya sehingga terbentuk 2 kelompok. Struktur pohon selalu dari 154 kab/kota; kab/kota di luar filter ditampilkan abu-abu. Arahkan kursor ke titik di dasar pohon untuk melihat namanya.</p></div>
     <div class="grid g32"><div class="card"><div id="c-scat" class="chart"></div></div><div class="card"><div id="c-sil" class="chart"></div></div></div>
     <div class="grid g2">${kartu("Rendah", R)}${kartu("Tinggi", T)}</div>
     <h2 class="sec">Daftar anggota kelompok (mengikuti filter)</h2>
@@ -40,6 +42,25 @@ export function render(host, rows) {
   layout({ title: { text: "Scatter P1 vs P2 hasil AHC Ward" }, height: 440, xaxis: { title: "P1 · Indeks Kedalaman Kemiskinan" }, yaxis: { title: "P2 · Indeks Keparahan Kemiskinan" },
     shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 0.295, y1: 0.295, line: { color: "#9CA3AF", dash: "dot", width: 1.5 } }],
     annotations: [{ xref: "paper", x: 1, y: 0.295, yanchor: "bottom", xanchor: "right", text: "batas P2 ≈ 0,29 | 0,30", showarrow: false, font: { color: C.muted, size: 11 } }] }));
+
+  // Dendrogram AHC Ward (koordinat dari scipy dendrogram, data/dashboard_data.json → clustering.dendrogram)
+  const dn = cl.dendrogram, byName = new Map(all.map((w) => [w.kabkota, w])), aktif = new Set(rows.map((w) => w.kabkota));
+  const warnaLink = { Rendah: C.Rendah, Tinggi: C.Tinggi, atas: C.navy };
+  const garis = ["Rendah", "Tinggi", "atas"].map((g) => {
+    const x = [], y = [];
+    dn.links.filter((l) => l.g === g).forEach((l) => { x.push(...l.x, null); y.push(...l.y, null); });
+    return { type: "scatter", mode: "lines", x, y, hoverinfo: "skip", showlegend: false, line: { color: warnaLink[g], width: g === "atas" ? 2.2 : 1.3 } };
+  });
+  const daun = dn.daun.map((n) => byName.get(n)), xmax = 10 * daun.length;
+  garis.push({ type: "scatter", mode: "markers", x: daun.map((_, i) => 5 + 10 * i), y: daun.map(() => 0), showlegend: false,
+    marker: { size: 6, color: daun.map((w) => (aktif.has(w.kabkota) ? C[w.kelompok] : C.gray)), line: { color: "#fff", width: 0.5 } },
+    text: daun.map((w) => `<b>${esc(w.kabkota)}</b><br>${esc(w.provinsi)}<br>P1 ${fmt(w.P1)} · P2 ${fmt(w.P2)}<br>Kelompok ${w.kelompok}`),
+    hovertemplate: "%{text}<extra></extra>" });
+  ["Rendah", "Tinggi"].forEach((k) => garis.push({ type: "scatter", mode: "lines", x: [null], y: [null], name: `${k} (${k === "Rendah" ? R.n : T.n})`, line: { color: C[k], width: 3 } }));
+  plot("c-dendro", garis, layout({ title: { text: `Dendrogram AHC Ward (${all.length} kab/kota)` }, height: 400, hovermode: "closest",
+    xaxis: { range: [0, xmax], showticklabels: false, showgrid: false, title: "Kab/Kota" }, yaxis: { title: "Jarak Ward", rangemode: "tozero" },
+    shapes: [{ type: "line", x0: 0, x1: xmax, y0: dn.jarak_potong, y1: dn.jarak_potong, line: { color: C.teal, width: 1.5, dash: "dash" } }],
+    annotations: [{ x: xmax, y: dn.jarak_potong, xanchor: "right", yanchor: "bottom", showarrow: false, text: "potong K = 2", font: { color: C.teal, size: 11 } }] }));
 
   const s = cl.silhouette;
   plot("c-sil", [{ type: "scatter", mode: "lines+markers+text", x: s.map((r) => r.K), y: s.map((r) => r.silhouette),
