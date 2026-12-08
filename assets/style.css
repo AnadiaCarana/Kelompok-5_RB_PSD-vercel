@@ -27,7 +27,14 @@ a { color: inherit; }
 .chip { background: var(--teal-soft); color: #0E6E67; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; }
 .hamburger { display: none; border: 0; background: var(--navy); color: #fff; border-radius: 8px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
 
-.filterbar { margin: 12px 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)) minmax(180px, 1.3fr) auto; gap: 12px; align-items: end; position: sticky; top: 8px; z-index: 20; }
+.filterbar { margin: 12px 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; position: sticky; top: 8px; z-index: 20; }
+.filterbar[hidden] { display: none; }
+.filterbar .f-item { flex: 1 1 190px; min-width: 170px; max-width: 320px; }
+.filterbar .f-item[hidden] { display: none; }
+.filterbar .f-search { flex: 1.4 1 230px; max-width: 380px; }
+.filterbar .f-actions { flex: 0 0 auto; max-width: none; min-width: 0; margin-left: auto; }
+.f-hint { flex: 1 0 100%; margin: 0; font-size: 12px; color: var(--muted); }
+.f-hint:empty { display: none; }
 .f-item label, .lbl { display: block; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
 input[type=search], input[type=text], select { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font: inherit; background: #fff; color: var(--ink); }
 input:focus, select:focus, .ms-btn:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
@@ -96,7 +103,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 
 @media (max-width: 1100px) {
   .g4, .g5 { grid-template-columns: repeat(2, 1fr); }
-  .filterbar { grid-template-columns: repeat(2, 1fr); }
   .g32, .g23, .g3 { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {
@@ -110,6 +116,43 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .chips { margin-left: 0; }
 }
 @media (max-width: 520px) {
-  .g4, .g5, .filterbar { grid-template-columns: 1fr; }
+  .g4, .g5 { grid-template-columns: 1fr; }
+  .filterbar .f-item { max-width: none; flex-basis: 100%; }
   .topbar h1 { font-size: 17px; }
 }
+
+/* Kotak cari kab/kota */
+.cb { position: relative; }
+.cb input { padding-right: 32px; }
+.cb-x { position: absolute; right: 6px; top: 7px; width: 24px; height: 24px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; border-radius: 6px; }
+.cb-x:hover { background: var(--bg); color: var(--ink); }
+.cb-list { display: none; position: absolute; top: 42px; left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(19,41,75,.12); padding: 4px; z-index: 40; }
+.cb.open .cb-list { display: block; }
+.cb-opt { padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.cb-opt span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.cb-opt.on, .cb-opt:hover { background: var(--teal-soft); }
+.cb-none { padding: 10px; color: var(--muted); font-size: 13px; }
+
+/* Sorotan kab/kota terpilih */
+.tbl tr.sorot td { background: #FFF6D6; font-weight: 600; }
+.na { color: #B45309; font-weight: 600; font-size: 12px; }
+.profil { border-left: 4px solid var(--navy); }
+.profil .dl { grid-template-columns: repeat(4, auto 1fr); }
+.profil-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.profil-head h3 { margin: 0; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; }
+.links a { text-decoration: none; font-size: 12.5px; font-weight: 600; color: var(--navy); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+.links a:hover { background: var(--bg); }
+@media (max-width: 860px) { .profil .dl { grid-template-columns: auto 1fr; } }
+
+/* Kotak penjelasan */
+.explain { background: #F7F9FC; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.55; margin: 0 0 14px; }
+.explain b { color: var(--navy); }
+.explain ul { margin: 4px 0 0; padding-left: 18px; }
+.grp-card ul li b { color: var(--navy); }
+.tbl td.wrap { white-space: normal; min-width: 220px; }
+.ya { color: #0E6E67; font-weight: 700; } .tidak { color: var(--muted); }
+
+/* Plotly: item legenda yang disembunyikan tetap terbaca (bawaan Plotly memudarkan ke 50%) */
+.js-plotly-plot .legend .traces[style*="opacity: 0.5"] { opacity: .8 !important; }
+.js-plotly-plot .legend .traces[style*="opacity: 0.5"] .legendtext { text-decoration: line-through; }
