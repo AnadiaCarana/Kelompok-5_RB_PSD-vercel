@@ -27,7 +27,8 @@ export function layout(extra = {}) {
     font: { family: "Inter, Segoe UI, system-ui, sans-serif", size: 12, color: C.ink },
     title: { font: { size: 14, color: C.navy }, x: 0, xanchor: "left", xref: "paper" },
     legend: { orientation: "h", x: 1, xanchor: "right", y: 1.02, yanchor: "bottom" },
-    hoverlabel: { bgcolor: "#fff", bordercolor: C.grid, font: { size: 12 } },
+    hoverlabel: { bgcolor: "#fff", bordercolor: C.grid, font: { size: 12, color: C.ink } },
+    clickmode: "event", dragmode: "zoom",
     xaxis: { gridcolor: C.grid, zeroline: false, linecolor: C.grid, automargin: true },
     yaxis: { gridcolor: C.grid, zeroline: false, linecolor: C.grid, automargin: true },
     bargap: 0.25, separators: ",.",
@@ -50,6 +51,13 @@ export function plot(id, data, lay, cfg = {}) {
 }
 
 export const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+export const median = (a) => quantile(a, 0.5);
+// Skewness (bias, sama dengan scipy.stats.skew bawaan).
+export function skew(a) {
+  const m = mean(a), n = a.length, m2 = a.reduce((s, v) => s + (v - m) ** 2, 0) / n, m3 = a.reduce((s, v) => s + (v - m) ** 3, 0) / n;
+  return m3 / m2 ** 1.5;
+}
+export const PROV_SINGKAT = { "Kepulauan Bangka Belitung": "Kep. Bangka Belitung", "Kepulauan Riau": "Kep. Riau" };
 export function quantile(arr, q) {
   const a = [...arr].sort((x, y) => x - y); const p = (a.length - 1) * q;
   const lo = Math.floor(p), hi = Math.ceil(p); return a[lo] + (a[hi] - a[lo]) * (p - lo);
