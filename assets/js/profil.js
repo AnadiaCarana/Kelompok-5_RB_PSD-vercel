@@ -1,4 +1,3 @@
-// Kartu profil kab/kota yang dipilih lewat kotak cari atau klik chart (dipakai Overview & Hasil Clustering).
 import { S } from "./state.js";
 import { esc, fmt } from "./utils.js";
 
@@ -16,5 +15,4 @@ export function profilCard(w, { klaster = true } = {}) {
     </dl>${imp.size ? `<p class="note">* nilai hasil imputasi (data asli kosong), lihat tab Prapemrosesan.</p>` : ""}</div>`;
 }
 
-// Peringkat 1 = paling tinggi di antara 154 kab/kota.
 export const peringkat = (w, k) => 1 + S.all.filter((x) => x[k] > w[k]).length;
