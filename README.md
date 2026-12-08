@@ -1,7 +1,8 @@
 # Dashboard Kemiskinan Sumatera 2025 
 
 Situs statis HTML + JavaScript, tanpa server Python dan tanpa langkah build.
-Lima halaman: Overview, Eksplorasi Data, Hasil Clustering, Prediksi Model, Evaluasi Model.
+Enam halaman: Overview, Eksplorasi Data, Prapemrosesan, Hasil Clustering, Prediksi Model, Evaluasi Model.
+Setiap halaman hanya menampilkan filter yang relevan; kotak cari kab/kota menyorot wilayah yang sama di Overview, Hasil Clustering, dan Prediksi.
 Semua angka dibaca dari `data/dashboard_data.json`, hasil menjalankan ulang notebook
 `Kel_5_RB_Projek_PSD.ipynb` pada `Dataset_Sumatera_V5.xlsx` (angka identik dengan notebook).
 
@@ -23,7 +24,7 @@ index.html                 kerangka: sidebar, header, filter global
 assets/style.css           tema navy-putih-teal, responsif
 assets/js/main.js          routing hash dan filter
 assets/js/state.js         data dan status filter
-assets/js/components.js    multiselect, tabel (cari, urut, pagination, CSV)
+assets/js/components.js    multiselect, kotak cari kab/kota, tabel (cari, urut, pagination, CSV)
 assets/js/pages/*.js       satu modul per halaman
 assets/vendor/plotly.min.js  Plotly.js 2.35.2 (lokal, tanpa CDN)
 data/dashboard_data.json
