@@ -1,7 +1,5 @@
-// Komponen UI: multiselect, kotak cari kab/kota (combobox), dan tabel interaktif.
 import { esc, fmt } from "./utils.js";
 
-// ---------- Multiselect ----------
 export function multiSelect(el, label, options, placeholder, onSelect) {
   el.innerHTML = `<label>${label}</label><div class="ms"><button type="button" class="ms-btn">${placeholder}</button>
     <div class="ms-panel">${options.map((o) => `<label><input type="checkbox" value="${esc(o)}"> ${esc(o)}</label>`).join("")}</div></div>`;
@@ -25,8 +23,6 @@ document.addEventListener("click", () => {
   document.querySelectorAll(".cb.open").forEach((m) => m.classList.remove("open"));
 });
 
-// ---------- Combobox kab/kota ----------
-// sumber(): daftar wilayah yang boleh dipilih; onPick(id|null): dipanggil saat memilih / menghapus pilihan.
 export function comboBox(el, sumber, onPick) {
   el.innerHTML = `<label for="cb-in">Cari kabupaten/kota</label>
     <div class="cb"><input id="cb-in" type="search" autocomplete="off" placeholder="Ketik nama, mis. Nias">
@@ -58,8 +54,6 @@ export function comboBox(el, sumber, onPick) {
   return { set(w) { inp.value = w ? w.kabkota : ""; cb.classList.toggle("has", !!w); } };
 }
 
-// ---------- Tabel ----------
-// opsi.kolom: [kunci, judul, desimal?]; opsi.nama: nama file CSV; status tabel disimpan per opsi.id.
 const STATE = {};
 export function renderTable(host, rows, opsi) {
   const KOLOM = opsi.kolom;
