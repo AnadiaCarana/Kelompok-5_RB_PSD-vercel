@@ -5,9 +5,23 @@ const NAMA = { X1: "X1 · Pendidikan < SMA", X2: "X2 · Bekerja di pertanian", X
   X4: "X4 · ln PDRB per kapita", X5: "X5 · Status kota", Provinsi: "Efek provinsi" };
 const LABEL_VAR = { X1: "X1 · % pendidikan < SMA", X2: "X2 · % bekerja di pertanian", X3: "X3 · % tidak bekerja", X4: "X4 · ln PDRB per kapita", X5: "X5 · status kota (1 = kota)" };
 const labelVar = (v) => LABEL_VAR[v] || v.replace(/^D_/, "Provinsi ").replace(/_/g, " ");
+const AWAM = {
+  X1: "Makin banyak penduduk miskin berpendidikan &lt; SMA, makin besar kemungkinan masuk kelompok Tinggi",
+  X2: "Porsi bekerja di pertanian", X3: "Porsi tidak bekerja", X4: "PDRB per kapita", X5: "Status kota",
+};
+// Bahasa awam: hanya yang signifikan diberi kalimat; angka dibulatkan ("sekitar … kali").
+function tafsir(r, acuan) {
+  if (r.p_PLR >= 0.05) return `<span class="tidak">${r.variabel.startsWith("D_") ? `Tidak berbeda nyata dengan ${esc(acuan)}` : "Tidak berpengaruh nyata"}</span>`;
+  if (!r.variabel.startsWith("D_")) return AWAM[r.variabel] || "";
+  const kali = r.ExpB >= 1 ? r.ExpB : 1 / r.ExpB, n = kali >= 10 ? fmt(Math.round(kali), 0) : fmt(kali, 0);
+  return r.ExpB >= 1
+    ? `Kemungkinan masuk kelompok Tinggi <b>lebih besar</b>, sekitar ${n} kali dibanding ${esc(acuan)}`
+    : `Kemungkinan masuk kelompok Tinggi <b>lebih kecil</b>, sekitar ${n} kali lebih rendah dibanding ${esc(acuan)}`;
+}
 
 export function render(host) {
   const provs = [...new Set(S.all.map((w) => w.provinsi))].sort();
+  // Kab/kota yang dipilih memakai pilihan bersama (S.pilih), jadi sinkron dengan Overview & Hasil Clustering.
   let w = S.all.find((x) => x.id === S.pilih);
   if (!w) { w = S.all.filter((x) => x.provinsi === provs[0]).sort((a, b) => a.kabkota.localeCompare(b.kabkota))[0]; S.pilih = w.id; }
   const daftar = S.all.filter((x) => x.provinsi === w.provinsi).sort((a, b) => a.kabkota.localeCompare(b.kabkota));
@@ -52,10 +66,10 @@ export function render(host) {
     <p class="intro">Model memakai X1–X5 dan 9 dummy provinsi dengan acuan ${S.data.meta.provinsi_acuan}. Regresi logistik Firth dipakai karena Kepulauan Riau tidak punya anggota Tinggi (pemisahan sempurna), sehingga regresi logistik biasa tidak menghasilkan koefisien yang wajar.</p>
     <div class="card" style="margin-bottom:14px"><div id="p-or" class="chart"></div>
       <p class="note">Titik = odds ratio, garis = CI 95%. Berwarna = signifikan (oranye menaikkan, biru menurunkan peluang Tinggi); abu-abu = tidak signifikan karena CI melewati garis 1.</p></div>
-      <div class="card"><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Variabel</th><th class="num">B</th><th class="num">Odds ratio Exp(B)</th><th class="num">CI 95%</th><th class="num">p (PLR)</th><th>Signifikan?</th><th>Arah</th></tr></thead><tbody>
-      ${mf.koefisien.filter((r) => r.variabel !== "const").map((r) => `<tr><td>${esc(labelVar(r.variabel))}</td><td class="num">${fmt(r.B, 4)}</td><td class="num">${fmt(r.ExpB, 4)}</td><td class="num">${fmt(r.CI_bawah, 3)} – ${fmt(r.CI_atas, 3)}</td><td class="num">${r.p_PLR < 0.0001 ? "&lt; 0,0001" : fmt(r.p_PLR, 4)}</td><td class="${r.p_PLR < 0.05 ? "ya" : "tidak"}">${r.p_PLR < 0.05 ? "Ya" : "Tidak"}</td><td>${r.B > 0 ? "↑ menaikkan" : "↓ menurunkan"}</td></tr>`).join("")}
+      <div class="card"><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Variabel</th><th class="num">B</th><th class="num">Odds ratio Exp(B)</th><th class="num">CI 95%</th><th class="num">p (PLR)</th><th>Signifikan?</th><th>Artinya</th></tr></thead><tbody>
+      ${mf.koefisien.filter((r) => r.variabel !== "const").map((r) => `<tr><td>${esc(labelVar(r.variabel))}</td><td class="num">${fmt(r.B, 4)}</td><td class="num">${fmt(r.ExpB, 4)}</td><td class="num">${fmt(r.CI_bawah, 3)} – ${fmt(r.CI_atas, 3)}</td><td class="num">${r.p_PLR < 0.0001 ? "&lt; 0,0001" : fmt(r.p_PLR, 4)}</td><td class="${r.p_PLR < 0.05 ? "ya" : "tidak"}">${r.p_PLR < 0.05 ? "Ya" : "Tidak"}</td><td class="wrap">${tafsir(r, S.data.meta.provinsi_acuan)}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="note"><b>Signifikan</b> = p &lt; 0,05 (uji parsial PLR); setara dengan CI 95% odds ratio yang tidak memuat 1. <b>Odds ratio</b> &gt; 1 berarti menaikkan peluang masuk Tinggi, &lt; 1 menurunkan. Untuk dummy provinsi, perbandingannya selalu terhadap ${S.data.meta.provinsi_acuan} dengan X1–X5 dianggap sama. Arah hanya bisa disimpulkan bila signifikan.</p></div>`;
+      <p class="note"><b>Signifikan</b> = p &lt; 0,05 (uji parsial PLR); setara dengan CI 95% odds ratio yang tidak memuat 1. <b>Artinya</b> ditulis dalam bahasa sehari-hari dan hanya untuk faktor yang signifikan. Provinsi selalu dibandingkan dengan ${S.data.meta.provinsi_acuan} untuk kab/kota yang kondisi X1–X5-nya sama. Angka "sekitar … kali" berasal dari odds ratio (contoh: Aceh 26,95 ≈ 27 kali; Sumatera Barat 0,1357 ≈ 1/7, jadi sekitar 7 kali lebih rendah). Secara statistik yang dibandingkan adalah <i>odds</i> (perbandingan peluang Tinggi dengan peluang Rendah), sehingga "kali" di sini tidak sama persis dengan selisih persentase peluang.</p></div>`;
 
   plot("p-gauge", [{ type: "indicator", mode: "gauge+number", value: w.prob_loocv * 100, number: { suffix: "%", valueformat: ".1f", font: { color: C.navy } },
     gauge: { axis: { range: [0, 100], ticksuffix: "%" }, bar: { color: C[w.pred_final], thickness: 0.3 },
