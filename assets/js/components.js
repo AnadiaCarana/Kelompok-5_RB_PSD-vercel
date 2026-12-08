@@ -1,5 +1,7 @@
+// Komponen UI: multiselect, kotak cari kab/kota (combobox), dan tabel interaktif.
 import { esc, fmt } from "./utils.js";
 
+// ---------- Multiselect ----------
 export function multiSelect(el, label, options, placeholder, onSelect) {
   el.innerHTML = `<label>${label}</label><div class="ms"><button type="button" class="ms-btn">${placeholder}</button>
     <div class="ms-panel">${options.map((o) => `<label><input type="checkbox" value="${esc(o)}"> ${esc(o)}</label>`).join("")}</div></div>`;
@@ -23,6 +25,8 @@ document.addEventListener("click", () => {
   document.querySelectorAll(".cb.open").forEach((m) => m.classList.remove("open"));
 });
 
+// ---------- Combobox kab/kota ----------
+// sumber(): daftar wilayah yang boleh dipilih; onPick(id|null): dipanggil saat memilih / menghapus pilihan.
 export function comboBox(el, sumber, onPick) {
   el.innerHTML = `<label for="cb-in">Cari kabupaten/kota</label>
     <div class="cb"><input id="cb-in" type="search" autocomplete="off" placeholder="Ketik nama, mis. Nias">
@@ -31,21 +35,33 @@ export function comboBox(el, sumber, onPick) {
   let hasil = [], aktif = 0;
   const tampil = () => {
     const q = inp.value.trim().toLowerCase();
-    hasil = sumber().filter((w) => !q || w.kabkota.toLowerCase().includes(q) || w.provinsi.toLowerCase().includes(q))
-      .sort((a, b) => (a.kabkota.toLowerCase().startsWith(q) ? 0 : 1) - (b.kabkota.toLowerCase().startsWith(q) ? 0 : 1) || a.kabkota.localeCompare(b.kabkota, "id"))
-      .slice(0, 8);
+    const cocok = (w) => !q || w.kabkota.toLowerCase().includes(q) || w.provinsi.toLowerCase().includes(q);
+    // Semua hasil ditampilkan (bisa di-scroll), dikelompokkan per provinsi; saat mengetik, nama yang diawali kata kunci didahulukan.
+    hasil = sumber().filter(cocok).sort((a, b) => a.provinsi.localeCompare(b.provinsi, "id")
+      || (q ? (a.kabkota.toLowerCase().startsWith(q) ? 0 : 1) - (b.kabkota.toLowerCase().startsWith(q) ? 0 : 1) : 0)
+      || a.kabkota.localeCompare(b.kabkota, "id"));
     aktif = Math.min(aktif, Math.max(0, hasil.length - 1));
+    let prov = "";
     list.innerHTML = hasil.length
-      ? hasil.map((w, i) => `<div class="cb-opt ${i === aktif ? "on" : ""}" data-id="${w.id}" role="option"><b>${esc(w.kabkota)}</b><span>${esc(w.provinsi)} · ${w.status}</span></div>`).join("")
+      ? `<div class="cb-info">${hasil.length} kab/kota${q ? ` cocok dengan "${esc(inp.value.trim())}"` : " · ketik untuk mempersempit"}</div>` + hasil.map((w, i) => {
+          const head = w.provinsi !== prov ? `<div class="cb-grp">${esc((prov = w.provinsi))}</div>` : "";
+          return `${head}<div class="cb-opt ${i === aktif ? "on" : ""}" data-id="${w.id}" data-i="${i}" role="option"><b>${esc(w.kabkota)}</b><span>${w.status}</span></div>`;
+        }).join("")
       : `<div class="cb-none">Tidak ditemukan${sumber().length < 154 ? " (cek filter provinsi/status)" : ""}</div>`;
     cb.classList.add("open");
+    const on = list.querySelector(".cb-opt.on");
+    if (on && q !== null) on.scrollIntoView({ block: "nearest" });
   };
   const pilih = (id) => { const w = sumber().find((x) => x.id === id); inp.value = w ? w.kabkota : ""; cb.classList.remove("open"); onPick(w ? w.id : null); };
-  inp.addEventListener("focus", tampil);
+  inp.addEventListener("focus", () => { aktif = 0; tampil(); list.scrollTop = 0; });
   inp.addEventListener("click", (e) => e.stopPropagation());
   inp.addEventListener("input", () => { aktif = 0; tampil(); if (!inp.value) onPick(null); });
   inp.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); aktif = (aktif + (e.key === "ArrowDown" ? 1 : -1) + hasil.length) % Math.max(hasil.length, 1); tampil(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); aktif = (aktif + (e.key === "ArrowDown" ? 1 : -1) + hasil.length) % Math.max(hasil.length, 1);
+      list.querySelectorAll(".cb-opt").forEach((o) => o.classList.toggle("on", +o.dataset.i === aktif));
+      list.querySelector(".cb-opt.on")?.scrollIntoView({ block: "nearest" });
+    }
     else if (e.key === "Enter" && hasil[aktif]) { e.preventDefault(); pilih(hasil[aktif].id); inp.blur(); }
     else if (e.key === "Escape") cb.classList.remove("open");
   });
@@ -54,6 +70,8 @@ export function comboBox(el, sumber, onPick) {
   return { set(w) { inp.value = w ? w.kabkota : ""; cb.classList.toggle("has", !!w); } };
 }
 
+// ---------- Tabel ----------
+// opsi.kolom: [kunci, judul, desimal?]; opsi.nama: nama file CSV; status tabel disimpan per opsi.id.
 const STATE = {};
 export function renderTable(host, rows, opsi) {
   const KOLOM = opsi.kolom;
