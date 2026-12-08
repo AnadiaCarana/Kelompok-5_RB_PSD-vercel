@@ -158,3 +158,4 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* Plotly: item legenda yang disembunyikan tetap terbaca (bawaan Plotly memudarkan ke 50%) */
 .js-plotly-plot .legend .traces[style*="opacity: 0.5"] { opacity: .8 !important; }
 .js-plotly-plot .legend .traces[style*="opacity: 0.5"] .legendtext { text-decoration: line-through; }
+.tbl tr.grp-row td { background: #F7F9FC; color: var(--navy); font-weight: 700; font-size: 12px; white-space: normal; }
