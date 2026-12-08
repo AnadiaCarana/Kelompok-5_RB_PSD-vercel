@@ -126,12 +126,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .cb input { padding-right: 32px; }
 .cb-x { position: absolute; right: 6px; top: 7px; width: 24px; height: 24px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; border-radius: 6px; }
 .cb-x:hover { background: var(--bg); color: var(--ink); }
-.cb-list { display: none; position: absolute; top: 42px; left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(19,41,75,.12); padding: 4px; z-index: 40; }
+.cb-list { display: none; position: absolute; top: 42px; left: 0; right: 0; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(19,41,75,.12); padding: 4px; z-index: 40; }
 .cb.open .cb-list { display: block; }
 .cb-opt { padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
 .cb-opt span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .cb-opt.on, .cb-opt:hover { background: var(--teal-soft); }
 .cb-none { padding: 10px; color: var(--muted); font-size: 13px; }
+.cb-info { padding: 6px 10px 4px; font-size: 11.5px; color: var(--muted); }
+.cb-grp { position: sticky; top: -4px; background: #F0F3F8; color: var(--navy); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 6px 10px; margin: 4px -4px 2px; z-index: 1; }
 
 /* Sorotan kab/kota terpilih */
 .tbl tr.sorot td { background: #FFF6D6; font-weight: 600; }
