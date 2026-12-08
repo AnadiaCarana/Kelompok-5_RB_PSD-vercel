@@ -4,7 +4,8 @@ import { C, esc, fmt, kpi, layout, plot } from "../utils.js";
 const NAMA = { X1: "X1 · Pendidikan < SMA", X2: "X2 · Bekerja di pertanian", X3: "X3 · Tidak bekerja",
   X4: "X4 · ln PDRB per kapita", X5: "X5 · Status kota", Provinsi: "Efek provinsi" };
 const LABEL_VAR = { X1: "X1 · % pendidikan < SMA", X2: "X2 · % bekerja di pertanian", X3: "X3 · % tidak bekerja", X4: "X4 · ln PDRB per kapita", X5: "X5 · status kota (1 = kota)" };
-const labelVar = (v) => LABEL_VAR[v] || v.replace(/^D_/, "Provinsi ").replace(/_/g, " ");
+// Dummy provinsi ditulis apa adanya (D_Aceh, dst.), sama dengan notebook dan laporan.
+const labelVar = (v) => LABEL_VAR[v] || v;
 const AWAM = {
   X1: "Makin banyak penduduk miskin berpendidikan &lt; SMA, makin besar kemungkinan masuk kelompok Tinggi",
   X2: "Porsi bekerja di pertanian", X3: "Porsi tidak bekerja", X4: "PDRB per kapita", X5: "Status kota",
@@ -67,7 +68,7 @@ export function render(host) {
     <div class="card" style="margin-bottom:14px"><div id="p-or" class="chart"></div>
       <p class="note">Titik = odds ratio, garis = CI 95%. Berwarna = signifikan (oranye menaikkan, biru menurunkan peluang Tinggi); abu-abu = tidak signifikan karena CI melewati garis 1.</p></div>
       <div class="card"><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Variabel</th><th class="num">B</th><th class="num">Odds ratio Exp(B)</th><th class="num">CI 95%</th><th class="num">p (PLR)</th><th>Signifikan?</th><th>Artinya</th></tr></thead><tbody>
-      ${mf.koefisien.filter((r) => r.variabel !== "const").map((r) => `<tr><td>${esc(labelVar(r.variabel))}</td><td class="num">${fmt(r.B, 4)}</td><td class="num">${fmt(r.ExpB, 4)}</td><td class="num">${fmt(r.CI_bawah, 3)} – ${fmt(r.CI_atas, 3)}</td><td class="num">${r.p_PLR < 0.0001 ? "&lt; 0,0001" : fmt(r.p_PLR, 4)}</td><td class="${r.p_PLR < 0.05 ? "ya" : "tidak"}">${r.p_PLR < 0.05 ? "Ya" : "Tidak"}</td><td class="wrap">${tafsir(r, S.data.meta.provinsi_acuan)}</td></tr>`).join("")}
+      ${mf.koefisien.filter((r) => r.variabel !== "const").map((r) => `${r.variabel === "D_Aceh" ? `<tr class="grp-row"><td colspan="7">Dummy provinsi (bernilai 1 jika kab/kota berada di provinsi tersebut; acuan: ${esc(S.data.meta.provinsi_acuan)})</td></tr>` : ""}<tr><td>${esc(labelVar(r.variabel))}</td><td class="num">${fmt(r.B, 4)}</td><td class="num">${fmt(r.ExpB, 4)}</td><td class="num">${fmt(r.CI_bawah, 3)} – ${fmt(r.CI_atas, 3)}</td><td class="num">${r.p_PLR < 0.0001 ? "&lt; 0,0001" : fmt(r.p_PLR, 4)}</td><td class="${r.p_PLR < 0.05 ? "ya" : "tidak"}">${r.p_PLR < 0.05 ? "Ya" : "Tidak"}</td><td class="wrap">${tafsir(r, S.data.meta.provinsi_acuan)}</td></tr>`).join("")}
       </tbody></table></div>
       <p class="note"><b>Signifikan</b> = p &lt; 0,05 (uji parsial PLR); setara dengan CI 95% odds ratio yang tidak memuat 1. <b>Artinya</b> ditulis dalam bahasa sehari-hari dan hanya untuk faktor yang signifikan. Provinsi selalu dibandingkan dengan ${S.data.meta.provinsi_acuan} untuk kab/kota yang kondisi X1–X5-nya sama. Angka "sekitar … kali" berasal dari odds ratio (contoh: Aceh 26,95 ≈ 27 kali; Sumatera Barat 0,1357 ≈ 1/7, jadi sekitar 7 kali lebih rendah). Secara statistik yang dibandingkan adalah <i>odds</i> (perbandingan peluang Tinggi dengan peluang Rendah), sehingga "kali" di sini tidak sama persis dengan selisih persentase peluang.</p></div>`;
 
