@@ -1,10 +1,8 @@
-// Memuat data hasil pipeline dan menyimpan status filter.
-// Tiap halaman hanya memakai filter yang relevan (S.aktif diisi oleh main.js saat pindah tab).
 export const S = {
   data: null, all: [],
   f: { prov: [], status: [], kel: [] },
-  aktif: [],      // kunci filter yang berlaku di tab aktif
-  pilih: null,    // id kab/kota yang sedang disorot (dari kotak cari atau klik chart)
+  aktif: [],      
+  pilih: null,    
   listeners: [],
 };
 
@@ -17,7 +15,6 @@ export async function load() {
   }));
 }
 
-// Data setelah filter yang aktif di tab sekarang. Filter yang tidak berlaku di tab ini diabaikan.
 export function filtered() {
   const on = (k) => S.aktif.includes(k) && S.f[k].length;
   return S.all.filter((w) =>
