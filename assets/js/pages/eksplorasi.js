@@ -1,67 +1,72 @@
 import { renderTable } from "../components.js";
-import { C, LABEL, corr, empty, fmt, layout, mean, plot, quantile, sd } from "../utils.js";
+import { C, LABEL, PROV_SINGKAT, corr, empty, fmt, layout, mean, plot, quantile, sd } from "../utils.js";
 
 const VARS = ["P1", "P2", "X1", "X2", "X3", "X4_pdrb"];
-const UI = { v: "P1", pisah: true, kor: "asli" };
+const UI = { v: "P1", by: "none" };
+const nm = (v) => (v === "X4_pdrb" ? "X4" : v);
 
-function hist(rows, v, nb) {
-  const all = rows.map((w) => w[v]), lo = Math.min(...all), hi = Math.max(...all);
-  const size = (hi - lo) / nb || 1;
-  const xbins = { start: lo, end: hi + size * 1e-6, size };
-  return ["Rendah", "Tinggi"].map((k) => ({
-    type: "histogram", name: k, x: rows.filter((w) => w.kelompok === k).map((w) => w[v]), xbins, autobinx: false,
-    marker: { color: C[k], line: { color: "#fff", width: 1 } }, hovertemplate: `${k}: %{y} kab/kota<br>%{x}<extra></extra>`,
-  }));
-}
+const asli = (w, v) => (w[`${v}_asli`] !== undefined ? w[`${v}_asli`] : w[v]);
+const ada = (rows, v) => rows.map((w) => asli(w, v)).filter((x) => x !== null && x !== undefined);
+const WARNA_STATUS = { Kabupaten: C.Kabupaten, Kota: C.Kota };
 
 export function render(host, rows) {
   if (!rows.length) { host.innerHTML = empty(); return; }
+  const nNA = rows.reduce((s, w) => s + ["X1", "X2", "X3"].filter((v) => asli(w, v) === null).length, 0);
   host.innerHTML = `
+    <p class="intro">Tab ini menggambarkan data <b>apa adanya</b>: sebaran, hubungan antarvariabel, dan data kosong, <b>sebelum</b> imputasi dan sebelum kab/kota dikelompokkan. Pembagian Tinggi–Rendah baru muncul di tab Hasil Clustering.</p>
     <div class="controls">
       <div><label class="lbl" for="e-var">Variabel</label><select id="e-var">${VARS.map((v) => `<option value="${v}" ${v === UI.v ? "selected" : ""}>${LABEL[v]}</option>`).join("")}</select></div>
-      <div><label class="lbl">Pisahkan menurut</label><div class="seg" id="e-pisah"><button data-v="1" class="${UI.pisah ? "on" : ""}">Kelompok</button><button data-v="0" class="${UI.pisah ? "" : "on"}">Tanpa pemisah</button></div></div>
+      <div><label class="lbl">Bandingkan menurut</label><div class="seg" id="e-by">${[["none", "Tanpa pembanding"], ["status", "Status wilayah"], ["prov", "Provinsi"]]
+        .map(([k, l]) => `<button data-v="${k}" class="${UI.by === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     </div>
     <div class="grid g32"><div class="card"><div id="e-hist" class="chart"></div></div><div class="card"><div id="e-box" class="chart"></div></div></div>
     <h2 class="sec">Distribusi seluruh variabel</h2>
-    <div class="legend-inline" style="margin:-4px 0 10px"><span><i style="background:var(--rendah)"></i>Rendah</span><span><i style="background:var(--tinggi)"></i>Tinggi</span><span>(ditumpuk)</span></div>
     <div class="grid g3">${VARS.map((v) => `<div class="card"><div id="e-sm-${v}" class="chart" style="min-height:230px"></div></div>`).join("")}</div>
-    <div class="grid g32">
-      <div class="card"><div class="controls" style="margin-bottom:4px"><div><label class="lbl">Data korelasi</label><div class="seg" id="e-kor">
-        <button data-v="asli" class="${UI.kor === "asli" ? "on" : ""}">Sebelum imputasi (seperti laporan)</button><button data-v="imp" class="${UI.kor === "imp" ? "on" : ""}">Setelah imputasi</button></div></div></div>
-        <div id="e-corr" class="chart"></div></div>
-      <div class="card"><h3>Statistik deskriptif</h3><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Var</th><th class="num">n</th><th class="num">Rata-rata</th><th class="num">SD</th><th class="num">Min</th><th class="num">Median</th><th class="num">Maks</th></tr></thead>
-        <tbody>${VARS.map((v) => { const a = rows.map((w) => w[v]); return `<tr><td>${v === "X4_pdrb" ? "X4" : v}</td><td class="num">${a.length}</td><td class="num">${fmt(mean(a), 3)}</td><td class="num">${a.length > 1 ? fmt(sd(a), 3) : "-"}</td><td class="num">${fmt(Math.min(...a), 2)}</td><td class="num">${fmt(quantile(a, 0.5), 2)}</td><td class="num">${fmt(Math.max(...a), 2)}</td></tr>`; }).join("")}</tbody></table></div>
-        <p class="note">X4 dalam satuan asli (juta Rp); model regresi memakai ln(X4). X1, X2, X3 sudah diimputasi untuk 12 kab/kota (Tahap B2 notebook).</p></div>
+    <div class="grid g2">
+      <div class="card"><div id="e-corr" class="chart"></div><p class="note">Korelasi Pearson pada pasangan data yang lengkap (data asli, tanpa imputasi).</p></div>
+      <div class="card"><h3>Statistik deskriptif (data asli)</h3><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Var</th><th class="num">n</th><th class="num">NA</th><th class="num">Rata-rata</th><th class="num">SD</th><th class="num">Min</th><th class="num">Median</th><th class="num">Maks</th></tr></thead>
+        <tbody>${VARS.map((v) => { const a = ada(rows, v); return `<tr><td>${nm(v)}</td><td class="num">${a.length}</td><td class="num">${rows.length - a.length || "-"}</td><td class="num">${a.length ? fmt(mean(a), 3) : "-"}</td><td class="num">${a.length > 1 ? fmt(sd(a), 3) : "-"}</td><td class="num">${a.length ? fmt(Math.min(...a), 2) : "-"}</td><td class="num">${a.length ? fmt(quantile(a, 0.5), 2) : "-"}</td><td class="num">${a.length ? fmt(Math.max(...a), 2) : "-"}</td></tr>`; }).join("")}</tbody></table></div>
+        <p class="note">X4 = PDRB per kapita (juta Rp, satuan asli). ${nNA ? `Ada ${nNA} nilai kosong (NA) pada data terpilih; cara pengisiannya dijelaskan di tab <a href="#prapemrosesan">Prapemrosesan</a>.` : "Tidak ada nilai kosong pada data terpilih."}</p></div>
     </div>
-    <h2 class="sec">Tabel kabupaten/kota</h2><div class="card" id="e-tabel"></div>`;
+    <h2 class="sec">Tabel kabupaten/kota (data asli)</h2><div class="card" id="e-tabel"></div>`;
 
+  const grup = () => {
+    if (UI.by === "status") return ["Kabupaten", "Kota"].map((k) => [k, rows.filter((w) => w.status === k), WARNA_STATUS[k]]);
+    if (UI.by === "prov") return [...new Set(rows.map((w) => w.provinsi))].sort().map((k) => [PROV_SINGKAT[k] || k, rows.filter((w) => w.provinsi === k), C.navy]);
+    return [["Semua", rows, C.navy]];
+  };
   const utama = () => {
-    const v = UI.v;
-    const tr = UI.pisah ? hist(rows, v, 20) : [{ type: "histogram", x: rows.map((w) => w[v]), nbinsx: 20, name: v, marker: { color: C.Kabupaten, line: { color: "#fff", width: 1 } } }];
-    plot("e-hist", tr, layout({ title: { text: `Histogram ${v === "X4_pdrb" ? "X4" : v}` }, barmode: "stack", height: 360, showlegend: UI.pisah,
+    const v = UI.v, a = ada(rows, v), lo = Math.min(...a), hi = Math.max(...a), size = (hi - lo) / 20 || 1;
+    const xbins = { start: lo, end: hi + size * 1e-6, size };
+    const g = UI.by === "status" ? grup() : [["Semua", rows, C.navy]];
+    plot("e-hist", g.map(([k, d, c]) => ({ type: "histogram", name: k, x: ada(d, v), xbins, autobinx: false,
+      marker: { color: c, line: { color: "#fff", width: 1 } }, hovertemplate: `${k}: %{y} kab/kota<br>%{x}<extra></extra>` })),
+    layout({ title: { text: `Histogram ${nm(v)}${UI.by === "status" ? " menurut status wilayah" : ""}` }, barmode: "stack", height: 380, showlegend: UI.by === "status",
       xaxis: { title: LABEL[v] }, yaxis: { title: "Jumlah kab/kota" } }));
-    plot("e-box", ["Rendah", "Tinggi"].map((k) => { const d = rows.filter((w) => w.kelompok === k); return {
-      type: "box", name: k, y: d.map((w) => w[v]), text: d.map((w) => w.kabkota), boxpoints: "all", jitter: 0.4, pointpos: 0,
-      marker: { color: C[k], size: 5 }, hovertemplate: "%{text}: %{y:.2f}<extra></extra>" }; }),
-    layout({ title: { text: `Boxplot ${v === "X4_pdrb" ? "X4" : v} per kelompok` }, height: 360, showlegend: false, yaxis: { title: v === "X4_pdrb" ? "X4" : v } }));
+    plot("e-box", grup().map(([k, d, c]) => ({ type: "box", name: k, y: d.map((w) => asli(w, v)).filter((x) => x !== null), text: d.filter((w) => asli(w, v) !== null).map((w) => w.kabkota),
+      boxpoints: "all", jitter: 0.4, pointpos: 0, marker: { color: c, size: 5, opacity: 0.85 }, line: { color: c }, fillcolor: "rgba(19,41,75,.06)",
+      hovertemplate: "%{text}: %{y:.2f}<extra></extra>" })),
+    layout({ title: { text: `Boxplot ${nm(v)}${UI.by === "prov" ? " per provinsi" : UI.by === "status" ? " per status" : ""}` }, height: 380, showlegend: false,
+      yaxis: { title: nm(v) }, xaxis: { tickangle: UI.by === "prov" ? -35 : 0 }, margin: { b: UI.by === "prov" ? 90 : 44 } }));
   };
-  const korelasi = () => {
-    const cols = ["P1", "P2", "X1", "X2", "X3", "X4_pdrb", "X5"];
-    const d = UI.kor === "asli" ? rows.map((w) => ({ ...w, X1: w.X1_asli, X2: w.X2_asli, X3: w.X3_asli })) : rows;
-    const z = corr(d, cols), lab = ["P1", "P2", "X1", "X2", "X3", "X4", "X5"];
-    plot("e-corr", [{ type: "heatmap", z, x: lab, y: lab, zmin: -1, zmax: 1, xgap: 2, ygap: 2,
-      colorscale: [[0, C.Rendah], [0.5, "#F1F3F5"], [1, "#D9622B"]], text: z.map((r) => r.map((v) => (v === null ? "" : fmt(v, 2)))),
-      texttemplate: "%{text}", hovertemplate: "%{y} vs %{x}: r = %{z:.3f}<extra></extra>" }],
-    layout({ title: { text: `Heatmap korelasi Pearson (${rows.length} kab/kota)` }, height: 430, yaxis: { autorange: "reversed" }, xaxis: { side: "bottom" } }));
-  };
-  utama(); korelasi();
-  VARS.forEach((v) => plot(`e-sm-${v}`, hist(rows, v, 15).map((t) => ({ ...t, showlegend: false })),
-    layout({ title: { text: LABEL[v], font: { size: 12 } }, barmode: "stack", height: 230, margin: { l: 40, r: 10, t: 32, b: 30 } })));
-  renderTable(document.getElementById("e-tabel"), rows);
+  utama();
+  VARS.forEach((v) => plot(`e-sm-${v}`, [{ type: "histogram", x: ada(rows, v), nbinsx: 15, marker: { color: C.navy, line: { color: "#fff", width: 1 } },
+    hovertemplate: "%{x}: %{y} kab/kota<extra></extra>" }],
+  layout({ title: { text: LABEL[v], font: { size: 12 } }, height: 230, showlegend: false, margin: { l: 40, r: 10, t: 32, b: 30 } })));
+
+  const cols = ["P1", "P2", "X1", "X2", "X3", "X4_pdrb", "X5"], lab = ["P1", "P2", "X1", "X2", "X3", "X4", "X5"];
+  const z = corr(rows.map((w) => ({ ...w, X1: w.X1_asli, X2: w.X2_asli, X3: w.X3_asli })), cols);
+  plot("e-corr", [{ type: "heatmap", z, x: lab, y: lab, zmin: -1, zmax: 1, xgap: 2, ygap: 2,
+    colorscale: [[0, C.Rendah], [0.5, "#F1F3F5"], [1, "#D9622B"]], text: z.map((r) => r.map((v) => (v === null ? "" : fmt(v, 2)))),
+    texttemplate: "%{text}", textfont: { color: C.ink }, hovertemplate: "%{y} vs %{x}: r = %{z:.3f}<extra></extra>" }],
+  layout({ title: { text: `Heatmap korelasi Pearson (${rows.length} kab/kota)` }, height: 430, yaxis: { autorange: "reversed" } }));
+
+  renderTable(document.getElementById("e-tabel"), rows, { id: "eksplorasi", nama: "sumatera_2025_data_asli.csv",
+    kolom: [["provinsi", "Provinsi"], ["kabkota", "Kabupaten/Kota"], ["status", "Status"], ["P1", "P1", 2], ["P2", "P2", 2],
+      ["X1", "X1", 2], ["X2", "X2", 2], ["X3", "X3", 2], ["X4_pdrb", "X4 (PDRB/kapita)", 2]],
+    nilai: (w, k) => (["X1", "X2", "X3"].includes(k) ? asli(w, k) : w[k]) });
 
   document.getElementById("e-var").addEventListener("change", (e) => { UI.v = e.target.value; utama(); });
-  document.querySelectorAll("#e-pisah button").forEach((b) => b.addEventListener("click", () => {
-    UI.pisah = b.dataset.v === "1"; document.querySelectorAll("#e-pisah button").forEach((x) => x.classList.toggle("on", x === b)); utama(); }));
-  document.querySelectorAll("#e-kor button").forEach((b) => b.addEventListener("click", () => {
-    UI.kor = b.dataset.v; document.querySelectorAll("#e-kor button").forEach((x) => x.classList.toggle("on", x === b)); korelasi(); }));
+  document.querySelectorAll("#e-by button").forEach((b) => b.addEventListener("click", () => {
+    UI.by = b.dataset.v; document.querySelectorAll("#e-by button").forEach((x) => x.classList.toggle("on", x === b)); utama(); }));
 }
