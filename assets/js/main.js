@@ -4,13 +4,11 @@ import * as clustering from "./pages/clustering.js";
 import * as eksplorasi from "./pages/eksplorasi.js";
 import * as evaluasi from "./pages/evaluasi.js";
 import * as overview from "./pages/overview.js";
-import * as prapemrosesan from "./pages/prapemrosesan.js";
 import * as prediksi from "./pages/prediksi.js";
 
 const PAGES = {
   overview: [overview, "Overview · ringkasan kondisi dan hasil utama", ["prov", "status", "cari"], "Filter mengubah KPI, grafik, dan insight."],
   eksplorasi: [eksplorasi, "Eksplorasi Data · karakteristik data sebelum clustering", ["prov", "status"], "Data asli sebelum imputasi; belum ada pembagian kelompok."],
-  prapemrosesan: [prapemrosesan, "Prapemrosesan · imputasi, transformasi, standardisasi, dummy", [], ""],
   clustering: [clustering, "Hasil Clustering · AHC Ward, K = 2", ["prov", "status", "kel", "cari"], "Filter mengubah KPI, ringkasan kelompok, scatter, dan daftar anggota. Struktur dendrogram tetap 154 kab/kota."],
   prediksi: [prediksi, "Prediksi Model · regresi logistik Firth", [], ""],
   evaluasi: [evaluasi, "Evaluasi Model · LOOCV 154 iterasi", ["prov"], "Metrik model selalu dari 154 kab/kota; filter provinsi hanya untuk daftar salah klasifikasi."],
