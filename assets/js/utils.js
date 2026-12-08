@@ -1,4 +1,3 @@
-// Warna, format angka, dan helper Plotly yang dipakai semua halaman.
 export const C = {
   navy: "#13294B", teal: "#16A096", ink: "#1F2937", muted: "#6B7280", grid: "#E5E7EB",
   Rendah: "#2F6DB5", Tinggi: "#E8833A", Kabupaten: "#3B5BA9", Kota: "#16A096", gray: "#D7DCE2",
@@ -52,7 +51,7 @@ export function plot(id, data, lay, cfg = {}) {
 
 export const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 export const median = (a) => quantile(a, 0.5);
-// Skewness (bias, sama dengan scipy.stats.skew bawaan).
+
 export function skew(a) {
   const m = mean(a), n = a.length, m2 = a.reduce((s, v) => s + (v - m) ** 2, 0) / n, m3 = a.reduce((s, v) => s + (v - m) ** 3, 0) / n;
   return m3 / m2 ** 1.5;
@@ -64,7 +63,6 @@ export function quantile(arr, q) {
 }
 export function sd(a) { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); }
 
-// Korelasi Pearson pairwise-complete (sama dengan pandas .corr()).
 export function corr(rows, cols) {
   return cols.map((a) => cols.map((b) => {
     const pairs = rows.map((r) => [r[a], r[b]]).filter(([x, y]) => x !== null && y !== null);
