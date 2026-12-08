@@ -5,7 +5,6 @@ import { C, empty, esc, fmt, kpi, layout, mean, median, plot } from "../utils.js
 
 const daftarKalimat = (a) => (a.length < 3 ? a.join(" dan ") : `${a.slice(0, -1).join(", ")}, dan ${a[a.length - 1]}`);
 
-// Ringkasan satu kelompok dari data terfilter.
 function ringkas(rows, k) {
   const d = rows.filter((w) => w.kelompok === k);
   if (!d.length) return null;
@@ -13,7 +12,7 @@ function ringkas(rows, k) {
   const perProv = {};
   d.forEach((w) => (perProv[w.provinsi] = (perProv[w.provinsi] || 0) + 1));
   const top = Object.entries(perProv).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  // Provinsi yang seluruh kab/kota-nya (dalam filter) masuk kelompok ini.
+
   const penuh = top.filter(([p, n]) => n >= 2 && rows.filter((w) => w.provinsi === p).length === n).map(([p]) => p);
   let cakupan = "";
   if (k === "Tinggi" && top.length > 1) {
@@ -62,7 +61,6 @@ export function render(host, rows) {
     <h2 class="sec">Daftar anggota kelompok (mengikuti filter)</h2>
     <div class="card" id="c-list">${rows.length ? "" : empty()}</div>`;
 
-  // ---------- Dendrogram ----------
   const dn = cl.dendrogram, byName = new Map(all.map((w) => [w.kabkota, w])), aktif = new Set(rows.map((w) => w.kabkota));
   const warnaLink = { Rendah: C.Rendah, Tinggi: C.Tinggi, atas: C.navy };
   const tr = ["Rendah", "Tinggi", "atas"].map((g) => {
@@ -89,7 +87,6 @@ export function render(host, rows) {
   const klik = (e) => { const p = e.points.find((q) => q.customdata !== undefined); if (p) setPilih(p.customdata === S.pilih ? null : p.customdata); };
   document.getElementById("c-dendro").on("plotly_click", klik);
 
-  // ---------- Scatter P1–P2 ----------
   const sc = ["Rendah", "Tinggi"].map((k) => { const d = rows.filter((w) => w.kelompok === k); return {
     type: "scatter", mode: "markers", name: `${k} (${d.length})`, x: d.map((w) => w.P1), y: d.map((w) => w.P2), customdata: d.map((w) => w.id),
     text: d.map((w) => `<b>${esc(w.kabkota)}</b><br>${esc(w.provinsi)}`), marker: { color: C[k], size: 9, line: { color: "#fff", width: 1.5 } },
