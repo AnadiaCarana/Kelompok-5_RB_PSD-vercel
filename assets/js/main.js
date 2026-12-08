@@ -1,5 +1,3 @@
-// Titik masuk: muat data, pasang filter, dan routing hash antarhalaman.
-// Setiap tab punya daftar filter sendiri; filter yang tidak relevan disembunyikan dan tidak dipakai.
 import { comboBox, multiSelect } from "./components.js";
 import { S, filtered, load, onChange, setFilter, setPilih, terpilih } from "./state.js";
 import * as clustering from "./pages/clustering.js";
@@ -9,7 +7,6 @@ import * as overview from "./pages/overview.js";
 import * as prapemrosesan from "./pages/prapemrosesan.js";
 import * as prediksi from "./pages/prediksi.js";
 
-// [modul, subjudul, filter yang dipakai, keterangan cakupan filter]
 const PAGES = {
   overview: [overview, "Overview · ringkasan kondisi dan hasil utama", ["prov", "status", "cari"], "Filter mengubah KPI, grafik, dan insight."],
   eksplorasi: [eksplorasi, "Eksplorasi Data · karakteristik data sebelum clustering", ["prov", "status"], "Data asli sebelum imputasi; belum ada pembagian kelompok."],
@@ -36,7 +33,7 @@ function draw() {
   const key = current();
   aturFilterbar(key);
   const rows = filtered();
-  // Kab/kota yang disorot dilepas bila tidak lagi termasuk filter tab ini.
+
   if (S.pilih !== null && PAGES[key][2].includes("cari") && !rows.some((w) => w.id === S.pilih)) S.pilih = null;
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.page === key));
   document.getElementById("page-sub").textContent = PAGES[key][1];
@@ -60,7 +57,7 @@ async function init() {
     status: multiSelect(document.getElementById("f-status"), "Status wilayah", ["Kabupaten", "Kota"], "Kabupaten & Kota", (v) => setFilter("status", v)),
     kel: multiSelect(document.getElementById("f-kel"), "Kelompok hasil clustering", ["Rendah", "Tinggi"], "Rendah & Tinggi", (v) => setFilter("kel", v)),
   };
-  // Dipakai halaman (mis. klik batang provinsi) agar tampilan filter ikut berubah.
+  
   window.__setFilterUI = (k, v) => { ms[k].set(v); setFilter(k, v); };
   combo = comboBox(document.getElementById("f-cari"), filtered, (id) => setPilih(id));
 
