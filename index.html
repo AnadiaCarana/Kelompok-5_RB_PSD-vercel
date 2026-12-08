@@ -18,6 +18,7 @@
     <nav id="nav">
       <a href="#overview" data-page="overview"><span class="ico">◧</span>Overview</a>
       <a href="#eksplorasi" data-page="eksplorasi"><span class="ico">▤</span>Eksplorasi Data</a>
+      <a href="#prapemrosesan" data-page="prapemrosesan"><span class="ico">⚙</span>Prapemrosesan</a>
       <a href="#clustering" data-page="clustering"><span class="ico">⁘</span>Hasil Clustering</a>
       <a href="#prediksi" data-page="prediksi"><span class="ico">◎</span>Prediksi Model</a>
       <a href="#evaluasi" data-page="evaluasi"><span class="ico">✓</span>Evaluasi Model</a>
@@ -36,12 +37,13 @@
       <div class="chips"><span class="chip">Periode data 2025</span><span class="chip">154 kab/kota · 10 provinsi Pulau Sumatera</span></div>
     </header>
 
-    <section class="filterbar" id="filterbar" aria-label="Filter global">
+    <section class="filterbar" id="filterbar" aria-label="Filter">
       <div class="f-item" id="f-prov"></div>
       <div class="f-item" id="f-status"></div>
       <div class="f-item" id="f-kel"></div>
-      <div class="f-item f-search"><label for="f-cari">Cari kabupaten/kota</label><input id="f-cari" type="search" placeholder="mis. Nias"></div>
+      <div class="f-item f-search" id="f-cari"></div>
       <div class="f-item f-actions"><button class="btn-ghost" id="f-reset">Reset</button><span id="f-count" class="muted"></span></div>
+      <p class="f-hint" id="f-hint"></p>
     </section>
 
     <div id="page" class="page"><div class="loading">Memuat data…</div></div>
