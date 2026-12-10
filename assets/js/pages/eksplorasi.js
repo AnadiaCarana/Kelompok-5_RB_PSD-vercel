@@ -51,7 +51,7 @@ export function render(host, rows) {
       <div><label class="lbl">Bandingkan menurut</label><div class="seg" id="e-by">${[["none", "Tanpa pembanding"], ["status", "Status wilayah"], ["prov", "Provinsi"]]
         .map(([k, l]) => `<button data-v="${k}" class="${UI.by === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     </div>
-    <div class="grid g32"><div class="card"><div id="e-hist" class="chart"></div><p class="note" id="e-kelas"></p><div id="e-src-hist"></div></div><div class="card"><div id="e-box" class="chart"></div><p class="note">Kotak = kuartil 1 sampai kuartil 3, garis tengah = median, garis kumis = data terjauh dalam 1,5 × IQR. Titik hanya muncul untuk pencilan (di luar 1,5 × IQR).</p><div id="e-src-box"></div></div></div>
+    <div class="grid g2"><div class="card"><div id="e-hist" class="chart"></div><p class="note" id="e-kelas"></p><div id="e-src-hist"></div></div><div class="card"><div id="e-box" class="chart"></div><p class="note">Kotak = kuartil 1 sampai kuartil 3, garis tengah = median, garis kumis = data terjauh dalam 1,5 × IQR. Titik hanya muncul untuk pencilan (di luar 1,5 × IQR).</p><div id="e-src-box"></div></div></div>
     <h2 class="sec">Distribusi seluruh variabel</h2><p class="note" style="margin:-4px 0 10px">Histogram data asli, masing-masing 13 kelas dengan lebar sama; angka di atas batang = frekuensi. Sumbu y = frekuensi (jumlah kab/kota).</p>
     <div class="grid g3">${VARS.map((v) => `<div class="card"><div id="e-sm-${v}" class="chart" style="min-height:260px"></div>${sumber(v)}</div>`).join("")}</div>
     <div class="grid g2">
