@@ -9,6 +9,11 @@ const asli = (w, v) => (w[`${v}_asli`] !== undefined ? w[`${v}_asli`] : w[v]);
 const ada = (rows, v) => rows.map((w) => asli(w, v)).filter((x) => x !== null && x !== undefined);
 const WARNA_STATUS = { Kabupaten: C.Kabupaten, Kota: C.Kota };
 
+// Sumber data untuk dicantumkan di bawah setiap visualisasi
+const SUMBER_KEMISKINAN = "BPS, <i>Data dan Informasi Kemiskinan Kabupaten/Kota Tahun 2025</i> (Katalog 3205014)";
+const SUMBER_PDRB = "BPS, <i>Tinjauan Regional Berdasarkan PDRB Kabupaten/Kota 2021–2025, Buku 1 Pulau Sumatera</i>";
+const sumber = (v) => `<p class="note src">Sumber: ${v === "X4_pdrb" ? SUMBER_PDRB : v === "semua" ? `${SUMBER_KEMISKINAN}; ${SUMBER_PDRB}` : SUMBER_KEMISKINAN}, diolah Kelompok 5 RB.</p>`;
+
 export function render(host, rows) {
   if (!rows.length) { host.innerHTML = empty(); return; }
   const nNA = rows.reduce((s, w) => s + ["X1", "X2", "X3"].filter((v) => asli(w, v) === null).length, 0);
@@ -19,16 +24,16 @@ export function render(host, rows) {
       <div><label class="lbl">Bandingkan menurut</label><div class="seg" id="e-by">${[["none", "Tanpa pembanding"], ["status", "Status wilayah"], ["prov", "Provinsi"]]
         .map(([k, l]) => `<button data-v="${k}" class="${UI.by === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     </div>
-    <div class="grid g32"><div class="card"><div id="e-hist" class="chart"></div></div><div class="card"><div id="e-box" class="chart"></div></div></div>
+    <div class="grid g32"><div class="card"><div id="e-hist" class="chart"></div><div id="e-src-hist"></div></div><div class="card"><div id="e-box" class="chart"></div><p class="note">Kotak = kuartil 1 sampai kuartil 3, garis tengah = median, garis kumis = data terjauh dalam 1,5 × IQR. Titik hanya muncul untuk pencilan (di luar 1,5 × IQR).</p><div id="e-src-box"></div></div></div>
     <h2 class="sec">Distribusi seluruh variabel</h2>
-    <div class="grid g3">${VARS.map((v) => `<div class="card"><div id="e-sm-${v}" class="chart" style="min-height:230px"></div></div>`).join("")}</div>
+    <div class="grid g3">${VARS.map((v) => `<div class="card"><div id="e-sm-${v}" class="chart" style="min-height:230px"></div>${sumber(v)}</div>`).join("")}</div>
     <div class="grid g2">
-      <div class="card"><div id="e-corr" class="chart"></div><p class="note">Korelasi Pearson pada pasangan data yang lengkap (data asli, tanpa imputasi).</p></div>
+      <div class="card"><div id="e-corr" class="chart"></div><p class="note">Korelasi Pearson pada pasangan data yang lengkap (data asli, tanpa imputasi).</p>${sumber("semua")}</div>
       <div class="card"><h3>Statistik deskriptif (data asli)</h3><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Var</th><th class="num">n</th><th class="num">NA</th><th class="num">Rata-rata</th><th class="num">SD</th><th class="num">Min</th><th class="num">Median</th><th class="num">Maks</th></tr></thead>
         <tbody>${VARS.map((v) => { const a = ada(rows, v); return `<tr><td>${nm(v)}</td><td class="num">${a.length}</td><td class="num">${rows.length - a.length || "-"}</td><td class="num">${a.length ? fmt(mean(a), 3) : "-"}</td><td class="num">${a.length > 1 ? fmt(sd(a), 3) : "-"}</td><td class="num">${a.length ? fmt(Math.min(...a), 2) : "-"}</td><td class="num">${a.length ? fmt(quantile(a, 0.5), 2) : "-"}</td><td class="num">${a.length ? fmt(Math.max(...a), 2) : "-"}</td></tr>`; }).join("")}</tbody></table></div>
-        <p class="note">X4 = PDRB per kapita (juta Rp, satuan asli). ${nNA ? `Ada ${nNA} nilai kosong (NA) pada data terpilih; cara pengisiannya dijelaskan di tab <a href="#prapemrosesan">Prapemrosesan</a>.` : "Tidak ada nilai kosong pada data terpilih."}</p></div>
+        <p class="note">X4 = PDRB per kapita (juta Rp, satuan asli). ${nNA ? `Ada ${nNA} nilai kosong (NA) pada data terpilih; cara pengisiannya dijelaskan di laporan (Bab III Data Preprocessing).` : "Tidak ada nilai kosong pada data terpilih."}</p>${sumber("semua")}</div>
     </div>
-    <h2 class="sec">Tabel kabupaten/kota (data asli)</h2><div class="card" id="e-tabel"></div>`;
+    <h2 class="sec">Tabel kabupaten/kota (data asli)</h2><div class="card" id="e-tabel"></div>${sumber("semua")}`;
 
   const grup = () => {
     if (UI.by === "status") return ["Kabupaten", "Kota"].map((k) => [k, rows.filter((w) => w.status === k), WARNA_STATUS[k]]);
@@ -37,6 +42,8 @@ export function render(host, rows) {
   };
   const utama = () => {
     const v = UI.v, a = ada(rows, v), lo = Math.min(...a), hi = Math.max(...a), size = (hi - lo) / 20 || 1;
+    document.getElementById("e-src-hist").innerHTML = sumber(v);
+    document.getElementById("e-src-box").innerHTML = sumber(v);
     const xbins = { start: lo, end: hi + size * 1e-6, size };
     const g = UI.by === "status" ? grup() : [["Semua", rows, C.navy]];
     plot("e-hist", g.map(([k, d, c]) => ({ type: "histogram", name: k, x: ada(d, v), xbins, autobinx: false,
@@ -44,9 +51,9 @@ export function render(host, rows) {
     layout({ title: { text: `Histogram ${nm(v)}${UI.by === "status" ? " menurut status wilayah" : ""}` }, barmode: "stack", height: 380, showlegend: UI.by === "status",
       xaxis: { title: LABEL[v] }, yaxis: { title: "Jumlah kab/kota" } }));
     plot("e-box", grup().map(([k, d, c]) => ({ type: "box", name: k, y: d.map((w) => asli(w, v)).filter((x) => x !== null), text: d.filter((w) => asli(w, v) !== null).map((w) => w.kabkota),
-      boxpoints: "all", jitter: 0.4, pointpos: 0, marker: { color: c, size: 5, opacity: 0.85 }, line: { color: c }, fillcolor: "rgba(19,41,75,.06)",
-      hovertemplate: "%{text}: %{y:.2f}<extra></extra>" })),
-    layout({ title: { text: `Boxplot ${nm(v)}${UI.by === "prov" ? " per provinsi" : UI.by === "status" ? " per status" : ""}` }, height: 380, showlegend: false,
+      boxpoints: "outliers", marker: { color: c, size: 6, symbol: "circle-open" }, line: { color: c }, fillcolor: "rgba(19,41,75,.06)",
+      hoveron: "boxes+points", hovertemplate: "%{text}: %{y:.2f}<extra></extra>" })),
+    layout({ title: { text: `Boxplot ${nm(v)}${UI.by === "prov" ? " per provinsi" : UI.by === "status" ? " per status" : ""} (titik = pencilan)` }, height: 380, showlegend: false,
       yaxis: { title: nm(v) }, xaxis: { tickangle: UI.by === "prov" ? -35 : 0 }, margin: { b: UI.by === "prov" ? 90 : 44 } }));
   };
   utama();
