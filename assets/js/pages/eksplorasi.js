@@ -12,6 +12,25 @@ const WARNA_STATUS = { Kabupaten: C.Kabupaten, Kota: C.Kota };
 // Sumber data untuk dicantumkan di bawah setiap visualisasi
 const SUMBER_KEMISKINAN = "BPS, <i>Data dan Informasi Kemiskinan Kabupaten/Kota Tahun 2025</i> (Katalog 3205014)";
 const SUMBER_PDRB = "BPS, <i>Tinjauan Regional Berdasarkan PDRB Kabupaten/Kota 2021–2025, Buku 1 Pulau Sumatera</i>";
+// Histogram: jumlah kelas mengikuti aturan Sturges, k = ceil(1 + log2 n)
+const SUMBU_X = { P1: "Indeks P1", P2: "Indeks P2", X1: "Persentase (%)", X2: "Persentase (%)", X3: "Persentase (%)", X4_pdrb: "PDRB per kapita (juta Rp)" };
+const kelasSturges = (a) => {
+  const lo = Math.min(...a), hi = Math.max(...a), k = Math.max(1, Math.ceil(1 + Math.log2(a.length)));
+  const size = (hi - lo) / k || 1;
+  return { k, xbins: { start: lo, end: hi, size } };
+};
+// Hitung frekuensi tiap kelas sendiri (nilai maksimum masuk ke kelas terakhir), lalu gambar sebagai batang menempel
+const frek = (a, xb, k) => {
+  const n = Array(k).fill(0);
+  a.forEach((x) => { n[Math.min(k - 1, Math.floor((x - xb.start) / xb.size))] += 1; });
+  const tepi = (i) => xb.start + i * xb.size;
+  return { x: n.map((_, i) => tepi(i) + xb.size / 2), y: n, rentang: n.map((_, i) => `${fmt(tepi(i), 2)} – ${fmt(tepi(i + 1), 2)}`) };
+};
+const batangHist = (a, xb, k, extra = {}) => {
+  const f = frek(a, xb, k);
+  return { type: "bar", x: f.x, y: f.y, width: xb.size, customdata: f.rentang, ...extra };
+};
+const BATANG = { color: C.navy, line: { color: "rgba(255,255,255,.55)", width: 0.6 } };
 const sumber = (v) => `<p class="note src">Sumber: ${v === "X4_pdrb" ? SUMBER_PDRB : v === "semua" ? `${SUMBER_KEMISKINAN}; ${SUMBER_PDRB}` : SUMBER_KEMISKINAN}, diolah Kelompok 5 RB.</p>`;
 
 export function render(host, rows) {
@@ -24,9 +43,9 @@ export function render(host, rows) {
       <div><label class="lbl">Bandingkan menurut</label><div class="seg" id="e-by">${[["none", "Tanpa pembanding"], ["status", "Status wilayah"], ["prov", "Provinsi"]]
         .map(([k, l]) => `<button data-v="${k}" class="${UI.by === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
     </div>
-    <div class="grid g32"><div class="card"><div id="e-hist" class="chart"></div><div id="e-src-hist"></div></div><div class="card"><div id="e-box" class="chart"></div><p class="note">Kotak = kuartil 1 sampai kuartil 3, garis tengah = median, garis kumis = data terjauh dalam 1,5 × IQR. Titik hanya muncul untuk pencilan (di luar 1,5 × IQR).</p><div id="e-src-box"></div></div></div>
-    <h2 class="sec">Distribusi seluruh variabel</h2>
-    <div class="grid g3">${VARS.map((v) => `<div class="card"><div id="e-sm-${v}" class="chart" style="min-height:230px"></div>${sumber(v)}</div>`).join("")}</div>
+    <div class="grid g32"><div class="card"><div id="e-hist" class="chart"></div><p class="note" id="e-kelas"></p><div id="e-src-hist"></div></div><div class="card"><div id="e-box" class="chart"></div><p class="note">Kotak = kuartil 1 sampai kuartil 3, garis tengah = median, garis kumis = data terjauh dalam 1,5 × IQR. Titik hanya muncul untuk pencilan (di luar 1,5 × IQR).</p><div id="e-src-box"></div></div></div>
+    <h2 class="sec">Distribusi seluruh variabel</h2><p class="note" style="margin:-4px 0 10px">Histogram data asli; jumlah kelas tiap variabel mengikuti aturan Sturges. Sumbu y = frekuensi (jumlah kab/kota).</p>
+    <div class="grid g3">${VARS.map((v) => `<div class="card"><div id="e-sm-${v}" class="chart" style="min-height:260px"></div>${sumber(v)}</div>`).join("")}</div>
     <div class="grid g2">
       <div class="card"><div id="e-corr" class="chart"></div><p class="note">Korelasi Pearson pada pasangan data yang lengkap (data asli, tanpa imputasi).</p>${sumber("semua")}</div>
       <div class="card"><h3>Statistik deskriptif (data asli)</h3><div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Var</th><th class="num">n</th><th class="num">NA</th><th class="num">Rata-rata</th><th class="num">SD</th><th class="num">Min</th><th class="num">Median</th><th class="num">Maks</th></tr></thead>
@@ -41,15 +60,15 @@ export function render(host, rows) {
     return [["Semua", rows, C.navy]];
   };
   const utama = () => {
-    const v = UI.v, a = ada(rows, v), lo = Math.min(...a), hi = Math.max(...a), size = (hi - lo) / 20 || 1;
+    const v = UI.v, a = ada(rows, v), { k, xbins } = kelasSturges(a);
     document.getElementById("e-src-hist").innerHTML = sumber(v);
     document.getElementById("e-src-box").innerHTML = sumber(v);
-    const xbins = { start: lo, end: hi + size * 1e-6, size };
     const g = UI.by === "status" ? grup() : [["Semua", rows, C.navy]];
-    plot("e-hist", g.map(([k, d, c]) => ({ type: "histogram", name: k, x: ada(d, v), xbins, autobinx: false,
-      marker: { color: c, line: { color: "#fff", width: 1 } }, hovertemplate: `${k}: %{y} kab/kota<br>%{x}<extra></extra>` })),
-    layout({ title: { text: `Histogram ${nm(v)}${UI.by === "status" ? " menurut status wilayah" : ""}` }, barmode: "stack", height: 380, showlegend: UI.by === "status",
-      xaxis: { title: LABEL[v] }, yaxis: { title: "Jumlah kab/kota" } }));
+    plot("e-hist", g.map(([nama, d, c]) => batangHist(ada(d, v), xbins, k, { name: nama,
+      marker: { ...BATANG, color: c }, hovertemplate: `${nama}: %{y} kab/kota<br>kelas %{customdata}<extra></extra>` })),
+    layout({ title: { text: `Histogram ${nm(v)}${UI.by === "status" ? " menurut status wilayah" : ""}` }, barmode: "stack", bargap: 0, height: 380, showlegend: UI.by === "status",
+      xaxis: { title: { text: LABEL[v] }, ticks: "outside", range: [xbins.start, xbins.start + k * xbins.size] }, yaxis: { title: { text: "Frekuensi (jumlah kab/kota)" }, rangemode: "tozero", tickformat: "d" } }));
+    document.getElementById("e-kelas").textContent = `Jumlah kelas mengikuti aturan Sturges: k = ⌈1 + log₂ n⌉ = ${k} kelas untuk n = ${a.length}, lebar kelas ${fmt(xbins.size, 2)}. Batang sengaja menempel karena data kontinu.`;
     plot("e-box", grup().map(([k, d, c]) => ({ type: "box", name: k, y: d.map((w) => asli(w, v)).filter((x) => x !== null), text: d.filter((w) => asli(w, v) !== null).map((w) => w.kabkota),
       boxpoints: "outliers", marker: { color: c, size: 6, symbol: "circle-open" }, line: { color: c }, fillcolor: "rgba(19,41,75,.06)",
       hoveron: "boxes+points", hovertemplate: "%{text}: %{y:.2f}<extra></extra>" })),
@@ -57,9 +76,11 @@ export function render(host, rows) {
       yaxis: { title: nm(v) }, xaxis: { tickangle: UI.by === "prov" ? -35 : 0 }, margin: { b: UI.by === "prov" ? 90 : 44 } }));
   };
   utama();
-  VARS.forEach((v) => plot(`e-sm-${v}`, [{ type: "histogram", x: ada(rows, v), nbinsx: 15, marker: { color: C.navy, line: { color: "#fff", width: 1 } },
-    hovertemplate: "%{x}: %{y} kab/kota<extra></extra>" }],
-  layout({ title: { text: LABEL[v], font: { size: 12 } }, height: 230, showlegend: false, margin: { l: 40, r: 10, t: 32, b: 30 } })));
+  VARS.forEach((v) => { const a = ada(rows, v), { k, xbins } = kelasSturges(a);
+    plot(`e-sm-${v}`, [batangHist(a, xbins, k, { marker: BATANG, hovertemplate: "kelas %{customdata}: %{y} kab/kota<extra></extra>" })],
+    layout({ title: { text: LABEL[v], font: { size: 12 } }, height: 260, showlegend: false, bargap: 0, margin: { l: 54, r: 10, t: 32, b: 48 },
+      xaxis: { title: { text: SUMBU_X[v], font: { size: 11 } }, ticks: "outside", range: [xbins.start, xbins.start + k * xbins.size] },
+      yaxis: { title: { text: "Frekuensi", font: { size: 11 } }, rangemode: "tozero", tickformat: "d" } })); });
 
   const cols = ["P1", "P2", "X1", "X2", "X3", "X4_pdrb", "X5"], lab = ["P1", "P2", "X1", "X2", "X3", "X4", "X5"];
   const z = corr(rows.map((w) => ({ ...w, X1: w.X1_asli, X2: w.X2_asli, X3: w.X3_asli })), cols);
